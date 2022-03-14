@@ -3,8 +3,8 @@
 
 Summary: Tracks and displays system calls associated with a running process
 Name: %{?scl_prefix}strace
-Version: 5.12
-Release: 1%{?dist}
+Version: 5.13
+Release: 7%{?dist}
 # The test suite is GPLv2+, all the rest is LGPLv2.1+.
 License: LGPL-2.1+ and GPL-2.0+
 Group: Development/Debuggers
@@ -31,6 +31,28 @@ BuildRequires: libselinux-devel
 # OBS compatibility
 %{?!buildroot:BuildRoot: %_tmppath/buildroot-%name-%version-%release}
 %define maybe_use_defattr %{?suse_version:%%defattr(-,root,root)}
+
+# v5.13-55-g6b2191f "filter_qualify: free allocated data on the error path exit of parse_poke_token"
+Patch150: 0150-filter_qualify-free-allocated-data-on-the-error-path.patch
+# v5.13-56-g80dc60c "macros: expand BIT macros, add MASK macros; add *_SAFE macros"
+Patch151: 0151-macros-expand-BIT-macros-add-MASK-macros-add-_SAFE-m.patch
+# v5.13-58-g94ae5c2 "trie: use BIT* and MASK* macros"
+Patch152: 0152-trie-use-BIT-and-MASK-macros.patch
+# v5.13-65-g41b753e "tee: rewrite num_params access in tee_fetch_buf_data"
+Patch153: 0153-tee-rewrite-num_params-access-in-tee_fetch_buf_data.patch
+
+# v5.15~1 "print_ifindex: fix IFNAME_QUOTED_SZ definition"
+Patch167: 0167-print_ifindex-fix-IFNAME_QUOTED_SZ-definition.patch
+
+# v5.15~18 "m4: fix st_SELINUX check"
+Patch168: 0168-m4-fix-st_SELINUX-check.patch
+# v5.16~31 "Implement displaying of expected context upon mismatch"
+Patch169: 0169-Implement-displaying-of-expected-context-upon-mismat.patch
+Patch170: 0170-tests-linkat-reset-errno-before-SELinux-context-mani.patch
+Patch171: 0171-tests-secontext-add-secontext-field-getters.patch
+Patch172: 0172-tests-linkat-provide-fallback-values-for-secontext-f.patch
+Patch173: 0173-tests-secontext-eliminate-separate-secontext_format-.patch
+Patch174: 0174-tests-linkat-reset-context-to-the-expected-one-if-a-.patch
 
 ## RHEL-only: aarch64 brew builders are extremely slow on qual_fault.test
 Patch2001: 2001-limit-qual_fault-scope-on-aarch64.patch
@@ -59,6 +81,21 @@ received by a process.
 
 %prep
 %setup -q -n strace-%{version}
+
+%patch150 -p1
+%patch151 -p1
+%patch152 -p1
+%patch153 -p1
+
+%patch167 -p1
+
+%patch168 -p1
+%patch169 -p1
+%patch170 -p1
+%patch171 -p1
+%patch172 -p1
+%patch173 -p1
+%patch174 -p1
 
 %patch2001 -p1
 %patch2003 -p1
@@ -91,7 +128,7 @@ CFLAGS="$RPM_OPT_FLAGS $LDFLAGS"
 [ "x${CFLAGS#*-m64}" = "x${CFLAGS}" ] || CFLAGS=$(echo "$CFLAGS" | sed 's/-m64//g')
 export CFLAGS
 
-CPPFLAGS="-I%{_includedir} %{optflags}"
+CPPFLAGS="-isystem %{_includedir} %{optflags}"
 # Removing explicit -m64 as it breaks mpers
 [ "x${CPPFLAGS#*-m64}" = "x${CPPFLAGS}" ] || CPPFLAGS=$(echo "$CPPFLAGS" | sed 's/-m64//g')
 export CPPFLAGS
@@ -127,6 +164,26 @@ echo 'END OF TEST SUITE INFORMATION'
 %{_mandir}/man1/*
 
 %changelog
+* Mon Feb 07 2022 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-7
+- Update tests-m32 and tests-mx32 with --secontext=mismatch option support
+  changes (#2046265).
+
+* Wed Jan 19 2022 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-6
+- Add --secontext=mismatch option support (#2038992).
+
+* Wed Jan 05 2022 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-5
+- Fix incorrect ifname printing buffer size (#2028163).
+
+* Tue Aug 24 2021 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-4
+- Work around unknown msgctl/semctl/shmctl cmd check issue in tests-m32
+  and tests-mx32 as well (#1997082).
+
+* Mon Aug 23 2021 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-3
+- Address some issues reported by covscan (#1995509).
+
+* Tue Jul 20 2021 Eugene Syromiatnikov <esyr@redhat.com> - 5.13-1
+- Rebase to v5.13.
+
 * Fri May 14 2021 Eugene Syromiatnikov <esyr@redhat.com> - 5.12-1
 - Rebase to v5.12; drop upstream patches on top of 5.7 (#1958326).
 
